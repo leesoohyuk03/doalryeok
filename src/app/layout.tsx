@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "일정 조율",
+  title: "도알력",
   description: "이름과 가능한 시간만 체크해서 모두의 일정을 한눈에 확인하세요.",
 };
 
