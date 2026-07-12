@@ -272,7 +272,7 @@ export default function EventScheduler({
             ) : (
               <ul className="space-y-1">
                 {participants.map((p) => (
-                  <li key={p.id} className="flex items-center gap-1 group">
+                  <li key={p.id} className="flex items-center gap-1">
                     <button
                       onClick={() =>
                         setFocusedParticipantId((prev) => (prev === p.id ? null : p.id))
@@ -289,7 +289,7 @@ export default function EventScheduler({
                     </button>
                     <button
                       onClick={() => handleDelete(p.id)}
-                      className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-500 text-xs px-1"
+                      className="text-gray-400 hover:text-red-500 text-xs px-1.5 py-1"
                       title="삭제"
                     >
                       ✕
@@ -349,9 +349,10 @@ export default function EventScheduler({
             )}
             <div ref={gridScrollRef} className="overflow-x-auto">
               <div
-                className={["select-none inline-grid", editing ? "touch-none" : ""].join(" ")}
+                className="select-none inline-grid"
                 style={{
                   gridTemplateColumns: `64px repeat(${dates.length}, minmax(56px, 1fr))`,
+                  touchAction: editing ? "none" : "manipulation",
                 }}
                 onMouseLeave={dragSelect.stop}
                 onMouseUp={dragSelect.stop}
@@ -396,7 +397,7 @@ export default function EventScheduler({
                         onMouseEnter={() => dragSelect.enter(k)}
                         onTouchStart={() => onCellDown(k)}
                         className={[
-                          "h-5 border-t border-l last:border-r border-gray-100 cursor-pointer",
+                          "h-6 sm:h-5 border-t border-l last:border-r border-gray-100 cursor-pointer",
                           isPinned ? "ring-2 ring-inset ring-blue-400" : "",
                         ].join(" ")}
                         style={{ backgroundColor: bg }}
