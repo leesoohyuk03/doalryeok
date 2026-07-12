@@ -57,6 +57,9 @@ export default function EventScheduler({
   const [pinnedCell, setPinnedCell] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copyLabel, setCopyLabel] = useState("링크 복사");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteInput, setDeleteInput] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const participants = initialParticipants;
 
@@ -161,11 +164,27 @@ export default function EventScheduler({
     });
   }
 
-  function handleDelete(participantId: string) {
-    if (!confirm("이 참가자의 응답을 삭제할까요?")) return;
+  function startDelete(p: { id: string; name: string }) {
+    setDeleteTarget(p);
+    setDeleteInput("");
+    setDeleteError(null);
+  }
+
+  function confirmDelete() {
+    if (!deleteTarget) return;
+    if (deleteInput.trim() !== deleteTarget.name) {
+      setDeleteError("입력한 이름이 일치하지 않아요.");
+      return;
+    }
     startTransition(async () => {
-      await deleteParticipant(event.id, participantId);
-      if (focusedParticipantId === participantId) setFocusedParticipantId(null);
+      const res = await deleteParticipant(event.id, deleteTarget.id, deleteInput.trim());
+      if (!res.ok) {
+        setDeleteError(res.error);
+        return;
+      }
+      if (focusedParticipantId === deleteTarget.id) setFocusedParticipantId(null);
+      setDeleteTarget(null);
+      setDeleteInput("");
       router.refresh();
     });
   }
@@ -288,7 +307,7 @@ export default function EventScheduler({
                       {p.name}
                     </button>
                     <button
-                      onClick={() => handleDelete(p.id)}
+                      onClick={() => startDelete(p)}
                       className="text-gray-400 hover:text-red-500 text-xs px-1.5 py-1"
                       title="삭제"
                     >
@@ -305,6 +324,37 @@ export default function EventScheduler({
               >
                 전체 보기로 돌아가기
               </button>
+            )}
+            {deleteTarget && (
+              <div className="mt-3 p-2.5 rounded-md border border-red-200 bg-red-50">
+                <p className="text-xs text-red-700 mb-1.5">
+                  <span className="font-semibold">{deleteTarget.name}</span>님의 응답을
+                  삭제하려면, 본인 확인을 위해 이름을 정확히 입력해 주세요.
+                </p>
+                <input
+                  value={deleteInput}
+                  onChange={(e) => setDeleteInput(e.target.value)}
+                  placeholder={deleteTarget.name}
+                  className="w-full rounded-md border border-gray-400 bg-white px-2.5 py-1.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-400"
+                  onKeyDown={(e) => e.key === "Enter" && confirmDelete()}
+                />
+                {deleteError && <p className="text-xs text-red-600 mt-1">{deleteError}</p>}
+                <div className="flex gap-2 mt-1.5">
+                  <button
+                    onClick={confirmDelete}
+                    disabled={isPending}
+                    className="flex-1 rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {isPending ? "삭제 중..." : "삭제"}
+                  </button>
+                  <button
+                    onClick={() => setDeleteTarget(null)}
+                    className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
+                  >
+                    취소
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </aside>

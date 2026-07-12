@@ -120,10 +120,19 @@ export async function sendMessage(
 
 export async function deleteParticipant(
   eventId: string,
-  participantId: string
+  participantId: string,
+  confirmName: string
 ): Promise<SaveAvailabilityResult> {
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) return { ok: false, error: "이벤트를 찾을 수 없습니다." };
+
+  const participant = await prisma.participant.findUnique({ where: { id: participantId } });
+  if (!participant || participant.eventId !== eventId) {
+    return { ok: false, error: "참가자를 찾을 수 없습니다." };
+  }
+  if (participant.name !== confirmName.trim()) {
+    return { ok: false, error: "입력한 이름이 일치하지 않아요." };
+  }
 
   await prisma.participant.delete({ where: { id: participantId } });
   revalidatePath(`/e/${event.slug}`);
