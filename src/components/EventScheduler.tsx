@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveAvailability, deleteParticipant } from "@/app/actions";
 import { generateSlots, minutesToLabel, formatDateShortKo, summarizeAvailability } from "@/lib/time";
+import { useDragSelect } from "@/lib/useDragSelect";
 import ChatPanel from "@/components/ChatPanel";
 
 type Slot = { date: string; slot: number };
@@ -56,9 +57,6 @@ export default function EventScheduler({
   const [pinnedCell, setPinnedCell] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copyLabel, setCopyLabel] = useState("링크 복사");
-
-  const draggingRef = useRef(false);
-  const dragModeRef = useRef<"add" | "remove">("add");
 
   const participants = initialParticipants;
 
@@ -118,33 +116,24 @@ export default function EventScheduler({
     setEditing(true);
   }
 
-  function applyDrag(k: string, mode: "add" | "remove") {
-    setMySelected((prev) => {
-      const next = new Set(prev);
-      if (mode === "add") next.add(k);
-      else next.delete(k);
-      return next;
-    });
-  }
+  const dragSelect = useDragSelect(
+    (k) => mySelected.has(k),
+    (k, mode) => {
+      setMySelected((prev) => {
+        const next = new Set(prev);
+        if (mode === "add") next.add(k);
+        else next.delete(k);
+        return next;
+      });
+    }
+  );
 
-  function onCellMouseDown(k: string) {
+  function onCellDown(k: string) {
     if (!editing) {
       setPinnedCell((prev) => (prev === k ? null : k));
       return;
     }
-    draggingRef.current = true;
-    const mode: "add" | "remove" = mySelected.has(k) ? "remove" : "add";
-    dragModeRef.current = mode;
-    applyDrag(k, mode);
-  }
-
-  function onCellMouseEnter(k: string) {
-    if (!editing || !draggingRef.current) return;
-    applyDrag(k, dragModeRef.current);
-  }
-
-  function stopDragging() {
-    draggingRef.current = false;
+    dragSelect.start(k);
   }
 
   function handleSave() {
@@ -229,7 +218,7 @@ export default function EventScheduler({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="이름"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   onKeyDown={(e) => e.key === "Enter" && startEditing()}
                 />
                 <button
@@ -337,8 +326,11 @@ export default function EventScheduler({
               style={{
                 gridTemplateColumns: `64px repeat(${dates.length}, minmax(56px, 1fr))`,
               }}
-              onMouseLeave={stopDragging}
-              onMouseUp={stopDragging}
+              onMouseLeave={dragSelect.stop}
+              onMouseUp={dragSelect.stop}
+              onTouchMove={dragSelect.onTouchMove}
+              onTouchEnd={dragSelect.stop}
+              onTouchCancel={dragSelect.stop}
             >
               {/* header row */}
               <div />
@@ -372,8 +364,10 @@ export default function EventScheduler({
                     return (
                       <div
                         key={k}
-                        onMouseDown={() => onCellMouseDown(k)}
-                        onMouseEnter={() => onCellMouseEnter(k)}
+                        data-key={k}
+                        onMouseDown={() => onCellDown(k)}
+                        onMouseEnter={() => dragSelect.enter(k)}
+                        onTouchStart={() => onCellDown(k)}
                         className={[
                           "h-5 border-t border-l last:border-r border-gray-100 cursor-pointer",
                           isPinned ? "ring-2 ring-inset ring-blue-400" : "",

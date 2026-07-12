@@ -70,7 +70,7 @@ export default function ChatPanel({
           onChange={(e) => setInput(e.target.value)}
           placeholder={name.trim() ? `${name.trim()}(으)로 메시지 보내기` : "먼저 이름을 입력해 주세요"}
           maxLength={1000}
-          className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="flex-1 rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
         <button
           type="submit"

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useDragSelect } from "@/lib/useDragSelect";
 
 const WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -33,34 +34,17 @@ export default function DateMultiPicker({
   const weeks = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
   const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
 
-  const draggingRef = useRef(false);
-  const dragModeRef = useRef<"add" | "remove">("add");
-
-  function apply(dateStr: string, mode: "add" | "remove") {
-    onChange((prev) => {
-      const next = new Set(prev);
-      if (mode === "add") next.add(dateStr);
-      else next.delete(dateStr);
-      return next;
-    });
-  }
-
-  function onCellMouseDown(dateStr: string | null) {
-    if (!dateStr || dateStr < todayStr) return;
-    draggingRef.current = true;
-    const mode: "add" | "remove" = selected.has(dateStr) ? "remove" : "add";
-    dragModeRef.current = mode;
-    apply(dateStr, mode);
-  }
-
-  function onCellMouseEnter(dateStr: string | null) {
-    if (!dateStr || dateStr < todayStr || !draggingRef.current) return;
-    apply(dateStr, dragModeRef.current);
-  }
-
-  function stopDragging() {
-    draggingRef.current = false;
-  }
+  const dragSelect = useDragSelect(
+    (dateStr) => selected.has(dateStr),
+    (dateStr, mode) => {
+      onChange((prev) => {
+        const next = new Set(prev);
+        if (mode === "add") next.add(dateStr);
+        else next.delete(dateStr);
+        return next;
+      });
+    }
+  );
 
   function prevMonth() {
     if (viewMonth === 0) {
@@ -104,8 +88,11 @@ export default function DateMultiPicker({
       </div>
       <div
         className="grid grid-cols-7 gap-1 touch-none"
-        onMouseUp={stopDragging}
-        onMouseLeave={stopDragging}
+        onMouseUp={dragSelect.stop}
+        onMouseLeave={dragSelect.stop}
+        onTouchMove={dragSelect.onTouchMove}
+        onTouchEnd={dragSelect.stop}
+        onTouchCancel={dragSelect.stop}
       >
         {weeks.flat().map((dateStr, i) => {
           const disabled = !dateStr || dateStr < todayStr;
@@ -113,8 +100,10 @@ export default function DateMultiPicker({
           return (
             <div
               key={i}
-              onMouseDown={() => onCellMouseDown(dateStr)}
-              onMouseEnter={() => onCellMouseEnter(dateStr)}
+              data-key={disabled ? undefined : dateStr!}
+              onMouseDown={() => !disabled && dragSelect.start(dateStr!)}
+              onMouseEnter={() => !disabled && dragSelect.enter(dateStr!)}
+              onTouchStart={() => !disabled && dragSelect.start(dateStr!)}
               className={[
                 "h-9 rounded text-sm flex items-center justify-center transition-colors",
                 disabled ? "text-gray-300" : "cursor-pointer hover:bg-emerald-50",

@@ -26,7 +26,7 @@ export default function CreateEventForm() {
           name="title"
           required
           placeholder="예: 스터디 모임 일정 조율"
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -36,7 +36,7 @@ export default function CreateEventForm() {
           name="description"
           rows={2}
           placeholder="참가자에게 보여줄 안내 문구"
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -54,7 +54,7 @@ export default function CreateEventForm() {
             value={startSlot}
             onChange={(e) => setStartSlot(Number(e.target.value))}
             name="startSlot"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm"
           >
             {TIME_OPTIONS.filter((o) => o.value < endSlot).map((o) => (
               <option key={o.value} value={o.value}>
@@ -69,7 +69,7 @@ export default function CreateEventForm() {
             value={endSlot}
             onChange={(e) => setEndSlot(Number(e.target.value))}
             name="endSlot"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm"
           >
             {TIME_OPTIONS.filter((o) => o.value > startSlot).map((o) => (
               <option key={o.value} value={o.value}>
