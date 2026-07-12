@@ -90,22 +90,25 @@ export default function EventScheduler({
   }, [focusedParticipant, event.slotMinutes]);
 
   const slotMinutes = event.slotMinutes;
-  const bestTimes = useMemo(() => {
-    if (participants.length === 0) return null;
-    let best = 0;
-    for (const names of cellNames.values()) {
-      if (names.length > best) best = names.length;
-    }
-    if (best === 0) return null;
+  const rankedTimes = useMemo(() => {
+    if (participants.length === 0) return [];
 
-    const bestSlots: Slot[] = [];
-    for (const [k, names] of cellNames.entries()) {
-      if (names.length === best) {
-        const idx = k.lastIndexOf("_");
-        bestSlots.push({ date: k.slice(0, idx), slot: Number(k.slice(idx + 1)) });
-      }
+    const counts = new Set<number>();
+    for (const names of cellNames.values()) {
+      if (names.length > 0) counts.add(names.length);
     }
-    return { count: best, summary: summarizeAvailability(bestSlots, slotMinutes) };
+    const topCounts = [...counts].sort((a, b) => b - a).slice(0, 2);
+
+    return topCounts.map((count) => {
+      const rankSlots: Slot[] = [];
+      for (const [k, names] of cellNames.entries()) {
+        if (names.length === count) {
+          const idx = k.lastIndexOf("_");
+          rankSlots.push({ date: k.slice(0, idx), slot: Number(k.slice(idx + 1)) });
+        }
+      }
+      return { count, summary: summarizeAvailability(rankSlots, slotMinutes) };
+    });
   }, [cellNames, participants.length, slotMinutes]);
 
   function startEditing() {
@@ -378,20 +381,30 @@ export default function EventScheduler({
 
         {/* Grid + info panel */}
         <section className="space-y-4">
-          {bestTimes && !editing && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <p className="text-sm font-semibold text-amber-900">
-                🏆 최다 인원이 선택한 시간{" "}
-                <span className="font-normal text-amber-700">({bestTimes.count}명 가능)</span>
-              </p>
-              <ul className="mt-1.5 space-y-1">
-                {bestTimes.summary.map((d) => (
-                  <li key={d.date} className="text-sm text-amber-800">
-                    <span className="font-medium">{d.dateLabel}</span>{" "}
-                    <span>{d.ranges.map((r) => r.label).join(", ")}</span>
-                  </li>
-                ))}
-              </ul>
+          {!editing && rankedTimes.length > 0 && (
+            <div className="space-y-3">
+              {rankedTimes.map((rank, i) => {
+                const isTop = i === 0;
+                const theme = isTop
+                  ? { box: "bg-amber-50 border-amber-200", title: "text-amber-900", sub: "text-amber-700", item: "text-amber-800" }
+                  : { box: "bg-slate-50 border-slate-200", title: "text-slate-800", sub: "text-slate-600", item: "text-slate-700" };
+                return (
+                  <div key={rank.count} className={["border rounded-lg p-4", theme.box].join(" ")}>
+                    <p className={["text-sm font-semibold", theme.title].join(" ")}>
+                      {isTop ? "🏆 최다 인원이 선택한 시간" : "🥈 두 번째로 많이 선택된 시간"}{" "}
+                      <span className={["font-normal", theme.sub].join(" ")}>({rank.count}명 가능)</span>
+                    </p>
+                    <ul className="mt-1.5 space-y-1">
+                      {rank.summary.map((d) => (
+                        <li key={d.date} className={["text-sm", theme.item].join(" ")}>
+                          <span className="font-medium">{d.dateLabel}</span>{" "}
+                          <span>{d.ranges.map((r) => r.label).join(", ")}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
           )}
 
