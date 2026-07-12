@@ -34,17 +34,41 @@ export default function DateMultiPicker({
   const weeks = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
   const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
 
-  const dragSelect = useDragSelect(
-    (dateStr) => selected.has(dateStr),
-    (dateStr, mode) => {
-      onChange((prev) => {
-        const next = new Set(prev);
-        if (mode === "add") next.add(dateStr);
-        else next.delete(dateStr);
-        return next;
-      });
-    }
-  );
+  const flatCells = useMemo(() => weeks.flat(), [weeks]);
+  const indexByDate = useMemo(() => {
+    const m = new Map<string, number>();
+    flatCells.forEach((d, i) => {
+      if (d) m.set(d, i);
+    });
+    return m;
+  }, [flatCells]);
+
+  const getRectKeys = useMemo(() => {
+    return (from: string, to: string): string[] => {
+      const fromIdx = indexByDate.get(from);
+      const toIdx = indexByDate.get(to);
+      if (fromIdx === undefined || toIdx === undefined) return [];
+      const fromRow = Math.floor(fromIdx / 7);
+      const fromCol = fromIdx % 7;
+      const toRow = Math.floor(toIdx / 7);
+      const toCol = toIdx % 7;
+      const minRow = Math.min(fromRow, toRow);
+      const maxRow = Math.max(fromRow, toRow);
+      const minCol = Math.min(fromCol, toCol);
+      const maxCol = Math.max(fromCol, toCol);
+
+      const result: string[] = [];
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
+          const d = flatCells[r * 7 + c];
+          if (d && d >= todayStr) result.push(d);
+        }
+      }
+      return result;
+    };
+  }, [flatCells, indexByDate, todayStr]);
+
+  const dragSelect = useDragSelect(selected, getRectKeys, onChange);
 
   function prevMonth() {
     if (viewMonth === 0) {

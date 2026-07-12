@@ -119,17 +119,34 @@ export default function EventScheduler({
     setEditing(true);
   }
 
-  const dragSelect = useDragSelect(
-    (k) => mySelected.has(k),
-    (k, mode) => {
-      setMySelected((prev) => {
-        const next = new Set(prev);
-        if (mode === "add") next.add(k);
-        else next.delete(k);
-        return next;
-      });
-    }
-  );
+  const getRectKeys = useMemo(() => {
+    return (from: string, to: string): string[] => {
+      const fi = from.lastIndexOf("_");
+      const ti = to.lastIndexOf("_");
+      const fromDateIdx = dates.indexOf(from.slice(0, fi));
+      const toDateIdx = dates.indexOf(to.slice(0, ti));
+      const fromSlotIdx = slots.indexOf(Number(from.slice(fi + 1)));
+      const toSlotIdx = slots.indexOf(Number(to.slice(ti + 1)));
+      if (fromDateIdx === -1 || toDateIdx === -1 || fromSlotIdx === -1 || toSlotIdx === -1) {
+        return [];
+      }
+
+      const minD = Math.min(fromDateIdx, toDateIdx);
+      const maxD = Math.max(fromDateIdx, toDateIdx);
+      const minS = Math.min(fromSlotIdx, toSlotIdx);
+      const maxS = Math.max(fromSlotIdx, toSlotIdx);
+
+      const result: string[] = [];
+      for (let di = minD; di <= maxD; di++) {
+        for (let si = minS; si <= maxS; si++) {
+          result.push(key(dates[di], slots[si]));
+        }
+      }
+      return result;
+    };
+  }, [dates, slots]);
+
+  const dragSelect = useDragSelect(mySelected, getRectKeys, setMySelected);
 
   const gridScrollRef = useRef<HTMLDivElement>(null);
 
