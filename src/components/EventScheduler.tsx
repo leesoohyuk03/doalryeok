@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveAvailability, deleteParticipant } from "@/app/actions";
 import { generateSlots, minutesToLabel, formatDateShortKo, summarizeAvailability } from "@/lib/time";
@@ -127,6 +127,14 @@ export default function EventScheduler({
       });
     }
   );
+
+  const gridScrollRef = useRef<HTMLDivElement>(null);
+
+  function scrollGrid(direction: "left" | "right") {
+    const el = gridScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction === "left" ? -150 : 150, behavior: "smooth" });
+  }
 
   function onCellDown(k: string) {
     if (!editing) {
@@ -320,18 +328,37 @@ export default function EventScheduler({
             </div>
           )}
 
-          <div className="bg-white rounded-lg border border-gray-200 p-4 overflow-x-auto">
-            <div
-              className="select-none touch-none inline-grid"
-              style={{
-                gridTemplateColumns: `64px repeat(${dates.length}, minmax(56px, 1fr))`,
-              }}
-              onMouseLeave={dragSelect.stop}
-              onMouseUp={dragSelect.stop}
-              onTouchMove={dragSelect.onTouchMove}
-              onTouchEnd={dragSelect.stop}
-              onTouchCancel={dragSelect.stop}
-            >
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
+            {dates.length > 4 && (
+              <div className="flex justify-end gap-1 mb-2 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => scrollGrid("left")}
+                  className="px-2 py-1 rounded border border-gray-300 text-xs text-gray-600"
+                >
+                  ◀ 이전
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollGrid("right")}
+                  className="px-2 py-1 rounded border border-gray-300 text-xs text-gray-600"
+                >
+                  다음 ▶
+                </button>
+              </div>
+            )}
+            <div ref={gridScrollRef} className="overflow-x-auto">
+              <div
+                className={["select-none inline-grid", editing ? "touch-none" : ""].join(" ")}
+                style={{
+                  gridTemplateColumns: `64px repeat(${dates.length}, minmax(56px, 1fr))`,
+                }}
+                onMouseLeave={dragSelect.stop}
+                onMouseUp={dragSelect.stop}
+                onTouchMove={dragSelect.onTouchMove}
+                onTouchEnd={dragSelect.stop}
+                onTouchCancel={dragSelect.stop}
+              >
               {/* header row */}
               <div />
               {dates.map((d) => (
@@ -379,6 +406,7 @@ export default function EventScheduler({
                 </Fragment>
               ))}
               <div className="h-0 border-t border-gray-100" style={{ gridColumn: `1 / -1` }} />
+              </div>
             </div>
           </div>
 
